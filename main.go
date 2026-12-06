@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -135,13 +136,45 @@ func main() {
 		fmt.Println()
 	}
 
-	tests := []string{
-		"گل زد تیم",
-		"برنج را سرخ کن",
-		"قیمت دلار و طلا بالا رفت",
-	}
-	for _, t := range tests {
-		label, scores := model.Predict(t)
-		fmt.Printf("\n%q -> %s\n%v\n", t, label, scores)
+	// interactive mode: read a sentence, print its class
+	fmt.Println("\nجمله را وارد کن (برای خروج: exit یا خط خالی)")
+	scanner := bufio.NewScanner(os.Stdin)
+	scanner.Buffer(make([]byte, 1024*1024), 1024*1024)
+
+	for {
+		fmt.Print("> ")
+		if !scanner.Scan() {
+			break // EOF (Ctrl+D / Ctrl+Z)
+		}
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || line == "exit" {
+			break
+		}
+
+		// how many words of the sentence exist in the vocabulary?
+		known := 0
+		for _, w := range tokenize(line) {
+			if _, ok := model.Vocab[w]; ok {
+				known++
+			}
+		}
+		if known == 0 {
+			fmt.Println("نامشخص (هیچ‌کدام از کلمه‌ها در vocabulary نیستند)")
+			continue
+		}
+
+		label, scores := model.Predict(line)
+		fmt.Printf("دسته: %s  (%d از %d کلمه شناخته شد)\n",
+			label, known, len(tokenize(line)))
+
+		// show every class score, best first
+		names := make([]string, 0, len(scores))
+		for n := range scores {
+			names = append(names, n)
+		}
+		sort.Slice(names, func(i, j int) bool { return scores[names[i]] > scores[names[j]] })
+		for _, n := range names {
+			fmt.Printf("   %-8s %.3f\n", n, scores[n])
+		}
 	}
 }
