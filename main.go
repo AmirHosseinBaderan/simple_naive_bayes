@@ -18,7 +18,7 @@ type Class struct {
 type Model struct{
 	Classes []Class
 	Vocab map[string]int // word -> id
-	Matric [][]int // [class][word int] -> count
+	Matrix [][]int // [class][word int] -> count
 	Totals []int  // total word count per class 
 }
 
@@ -42,7 +42,7 @@ func LoadDataset(path string) ([]Class, error) {
 
 	classes := make([]Class, 0, len(names))
 	for i, name := range names {
-		classes = append(classes, Class{ID: i, Name: name, Sentences: data[name]})
+		classes = append(classes, Class{Id: i, Name: name, Sentences: data[name]})
 	}
 	return classes, nil
 }
@@ -93,8 +93,8 @@ func (m *Model) Predict(sentence string) (string,map[string]float64){
 				continue // unknown words are ignored
 			}
 
-			p := (float64(m.Matrix[i][id] + 1) / (float64(m.Totals[i] + w)))
-			score += math.log(p)
+			p := (float64(m.Matrix[i][id] + 1) / (float64(m.Totals[i]) + V))
+			score += math.Log(p)
 		}
 
 		scores[c.Name] = score
