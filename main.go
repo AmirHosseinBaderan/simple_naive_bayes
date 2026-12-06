@@ -10,18 +10,19 @@ import (
 )
 
 type Class struct {
-	Id int
-	Name string
+	ID        int
+	Name      string
 	Sentences []string
 }
 
-type Model struct{
+type Model struct {
 	Classes []Class
-	Vocab map[string]int // word -> id
-	Matrix [][]int // [class][word int] -> count
-	Totals []int  // total word count per class 
+	Vocab   map[string]int // word -> id
+	Matrix  [][]int        // [class][word id] -> count
+	Totals  []int          // total word count per class
 }
 
+// LoadDataset reads data.json: {"class name": ["sentence", ...], ...}
 func LoadDataset(path string) ([]Class, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -42,7 +43,7 @@ func LoadDataset(path string) ([]Class, error) {
 
 	classes := make([]Class, 0, len(names))
 	for i, name := range names {
-		classes = append(classes, Class{Id: i, Name: name, Sentences: data[name]})
+		classes = append(classes, Class{ID: i, Name: name, Sentences: data[name]})
 	}
 	return classes, nil
 }
@@ -51,77 +52,77 @@ func tokenize(s string) []string {
 	return strings.Fields(s)
 }
 
+// Train builds the vocabulary and the [class x word] count matrix.
 func Train(classes []Class) *Model {
 	vocab := make(map[string]int)
-	for _,c := range classes {
-		for _,s := range c.Sentences {
-			for _,w := range tokenize(s){
-				if _,ok := vocab[w];!ok{
+	for _, c := range classes {
+		for _, s := range c.Sentences {
+			for _, w := range tokenize(s) {
+				if _, ok := vocab[w]; !ok {
 					vocab[w] = len(vocab)
 				}
 			}
 		}
 	}
 
-	matrix := make([][]int,len(classes))
-	totals := make([]int,len(classes))
-	for i,c := range classes {
-		matrix[i] = make([]int,len(vocab))
-		for _,s := range c.Sentences {
-			for _,w := range tokenize(s){
+	matrix := make([][]int, len(classes))
+	totals := make([]int, len(classes))
+	for i, c := range classes {
+		matrix[i] = make([]int, len(vocab))
+		for _, s := range c.Sentences {
+			for _, w := range tokenize(s) {
 				matrix[i][vocab[w]]++
 				totals[i]++
 			}
 		}
 	}
 
-	return &Model{Classes:classes,Vocab:vocab,Matrix:matrix,Totals:totals}
+	return &Model{Classes: classes, Vocab: vocab, Matrix: matrix, Totals: totals}
 }
 
-func (m *Model) Predict(sentence string) (string,map[string]float64){
+// Predict returns the best class name and the log-score of every class.
+func (m *Model) Predict(sentence string) (string, map[string]float64) {
 	V := float64(len(m.Vocab))
-	scores := make(map[string]float64,len(m.Classes))
+	scores := make(map[string]float64, len(m.Classes))
 
 	best := ""
 	bestScore := math.Inf(-1)
 
-	for i,c := range m.Classes {
+	for i, c := range m.Classes {
 		score := 0.0
-		for _,w := range tokenize(sentence){
-			id,ok := m.Vocab[w]
+		for _, w := range tokenize(sentence) {
+			id, ok := m.Vocab[w]
 			if !ok {
 				continue // unknown words are ignored
 			}
-
-			p := (float64(m.Matrix[i][id] + 1) / (float64(m.Totals[i]) + V))
+			// Laplace smoothing
+			p := (float64(m.Matrix[i][id]) + 1) / (float64(m.Totals[i]) + V)
 			score += math.Log(p)
 		}
-
 		scores[c.Name] = score
 		if score > bestScore {
 			bestScore = score
 			best = c.Name
 		}
 	}
-
-	return best,scores
+	return best, scores
 }
 
-func main(){
-	classes,err := LoadDataset("./data.json")
+func main() {
+	classes, err := LoadDataset("data.json")
 	if err != nil {
 		panic(err)
 	}
 
 	model := Train(classes)
 
-	fmt.Println("vocab size: ",len(model.Vocab))
-
-	for i,c := range model.Classes {
-		fmt.Printf("class %d (%s): %d sentences, %d words \n",
-				c.Id, c.Name,len(c.Sentences),model.Totals[i])
+	fmt.Println("vocab size:", len(model.Vocab))
+	for i, c := range model.Classes {
+		fmt.Printf("class %d (%s): %d sentences, %d words\n",
+			c.ID, c.Name, len(c.Sentences), model.Totals[i])
 	}
 
+	// a few rows of the matrix, like the table in the example
 	for _, w := range []string{"گل", "زد", "دلار", "را", "کن"} {
 		id, ok := model.Vocab[w]
 		if !ok {
