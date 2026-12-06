@@ -1,6 +1,6 @@
 package main
 
-improt (
+import (
 	"encoding/json"
 	"fmt"
 	"math"
@@ -75,7 +75,7 @@ func Train(classes []Class) *Model {
 		}
 	}
 
-	return &Model(Classes:classes,Vocab:vocab,Matrix:matrix,Totals:totals)
+	return &Model{Classes:classes,Vocab:vocab,Matrix:matrix,Totals:totals}
 }
 
 func (m *Model) Predict(sentence string) (string,map[string]float64){
